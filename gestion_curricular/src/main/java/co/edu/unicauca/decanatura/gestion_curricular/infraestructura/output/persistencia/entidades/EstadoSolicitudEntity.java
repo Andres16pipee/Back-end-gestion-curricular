@@ -14,7 +14,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 
 @Entity
-@Table(name = "Estados")
+@Table(name = "EstadosSolicitudes")
 @Data
 @AllArgsConstructor
 public class EstadoSolicitudEntity {
