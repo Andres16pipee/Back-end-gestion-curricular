@@ -11,7 +11,7 @@ import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.SolicitudEc
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.SolicitudHomologacion;
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.SolicitudPazYSalvo;
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.SolicitudReingreso;
-import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.Usuario;
+
 
 public interface GestionarSolicitudGatewayIntPort {
     
@@ -24,10 +24,6 @@ public interface GestionarSolicitudGatewayIntPort {
 
     Solicitud actualizarSolicitud(Solicitud solicitud, EstadoSolicitud estadoSolicitud);
 
-    // Asocia usuario a solicitud
-    Usuario asociarUsuarioASolicitud(Integer idUsuario, Integer idSolicitud);
-    ///Solicitud guardarSolicitud(Solicitud solicitud);
-
     // Obtener solicitud por ID
     Solicitud obtenerSolicitudPorId(Integer idSolicitud);
 
@@ -37,13 +33,23 @@ public interface GestionarSolicitudGatewayIntPort {
     // Verifica si existe una solicitud con cierto nombre
     boolean existeSolicitudPorNombre(String nombreSolicitud);
 
-    Integer contarSolicitudPorNombreYCurso(String nombreSolicitud, Integer idCurso);
+    Integer contarSolicitudPorNombreYCursoIns(String nombreSolicitud, Integer idCurso);
 
-    Integer contarSolicitudPorNombreCursoEstado(String nombreSolicitud, Integer idCurso, String estadoActual);
+    Integer contarSolicitudPorNombreCursoEstadoIns(String nombreSolicitud, Integer idCurso, String estadoActual);
 
-    List<Solicitud> buscarSolicitudPorNombreCurso(String nombreSolicitud, Integer idCurso);
+    List<Solicitud> buscarSolicitudPorNombreCursoIns(String nombreSolicitud, Integer idCurso);
 
-    List<Solicitud> buscarSolicitudPorNombreCursoEstado(String nombreSolicitud, Integer idCurso, String estadoActual);
+    List<Solicitud> buscarSolicitudPorNombreCursoEstadoIns(String nombreSolicitud, Integer idCurso, String estadoActual);
+
+    Integer contarSolicitudPorNombreYCursoPre(String nombreSolicitud, Integer idCurso);
+
+    Integer contarSolicitudPorNombreCursoEstadoPre(String nombreSolicitud, Integer idCurso, String estadoActual);
+
+    List<Solicitud> buscarSolicitudPorNombreCursoPre(String nombreSolicitud, Integer idCurso);
+
+    List<Solicitud> buscarSolicitudPorNombreCursoEstadoPre(String nombreSolicitud, Integer idCurso, String estadoActual);
+
+    Solicitud buscarSolicitudesPorUsuarioNombreSolicitudCursoPre(Integer idUsuario,String nombre, Integer idCurso);
 
     // Contar total de solicitudes
     Integer contarSolicitudes();
