@@ -10,6 +10,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class FechaEcaes {
+    private Integer idFechaEcaes;
+    private String periodoAcademico; // Ejemplo: "2025-2"
     private Date inscripcion_est_by_facultad;
     private Date registro_recaudo_ordinario;
     private Date registro_recaudo_extraordinario;
