@@ -16,15 +16,20 @@ final class AlertasDemandaCursosVerano {
     private AlertasDemandaCursosVerano() {
     }
 
-    /** Primero las materias con crecimiento muy alto (más del 50%), luego los programas con más de 10 solicitudes. */
+    /**
+     * Primero las materias con crecimiento muy alto (más del 50%), luego los programas con más de 10 solicitudes.
+     * Las dos exigen un aumento de al menos {@link RecomendacionesDemandaCursosVerano#INCREMENTO_ALTO} estudiantes:
+     * con números pequeños el porcentaje engaña y una alerta crítica por uno o dos estudiantes no sirve.
+     */
     static List<AlertaCursosVerano> generar(List<DemandaProyectada> materiasConTendenciaCreciente,
             List<DemandaProyectada> programasConTendenciaCreciente) {
         List<AlertaCursosVerano> alertasCriticas = new ArrayList<>();
+        int incrementoAlto = RecomendacionesDemandaCursosVerano.INCREMENTO_ALTO;
 
         // Alerta: Materias con crecimiento muy alto (>50%)
         for (DemandaProyectada materia : materiasConTendenciaCreciente) {
             int porcentaje = materia.porcentajeVariacion();
-            if (porcentaje > 50) {
+            if (porcentaje > 50 && materia.variacion() >= incrementoAlto) {
                 List<String> accionesUrgentes = new ArrayList<>();
                 accionesUrgentes.add(" ACCION INMEDIATA REQUERIDA");
                 accionesUrgentes.add("Convocar reunion urgente con coordinacion academica");
@@ -48,7 +53,7 @@ final class AlertasDemandaCursosVerano {
         // Alerta: Programas con demanda muy alta
         for (DemandaProyectada programa : programasConTendenciaCreciente) {
             int demanda = programa.demandaEstimada();
-            if (demanda > 10) { // Mas de 10 solicitudes para un programa
+            if (demanda > 10 && programa.variacion() >= incrementoAlto) { // Mas de 10 solicitudes y creciendo
                 List<String> estrategias = new ArrayList<>();
                 estrategias.add("Coordinar con director(a) de programa");
                 estrategias.add("Identificar materias criticas especificas del programa");

@@ -16,8 +16,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
-import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -49,10 +49,11 @@ public class CursoOfertadoVeranoEntity {
     @Column(nullable = true, length = 10)
     private String periodo_academico; // Período académico (ej: "2025-1", "2025-2")
     
-    @OneToOne
+    // Muchos cursos por materia (una por verano y grupo) y por docente (V3 quitó los índices únicos)
+    @ManyToOne
     @JoinColumn(name = "idfkMateria", referencedColumnName = "idMateria", nullable = false)
     private MateriaEntity objMateria;
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "idfkDocente", referencedColumnName = "idDocente", nullable = false)
     private DocenteEntity objDocente;
 

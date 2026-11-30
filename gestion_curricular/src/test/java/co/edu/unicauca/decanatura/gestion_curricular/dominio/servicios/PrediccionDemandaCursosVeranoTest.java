@@ -74,6 +74,22 @@ class PrediccionDemandaCursosVeranoTest {
     }
 
     @Test
+    @DisplayName("Un aumento de un estudiante se marca CRECIENTE, pero no genera recomendación ni alerta")
+    void aumentoPequeno() {
+        List<DatoDemandaCursoVerano> datos = new ArrayList<>();
+        agregar(datos, "Calculo", "Sistemas", "2023-2", 12);
+        agregar(datos, "Calculo", "Sistemas", "2024-2", 13);
+        agregar(datos, "Calculo", "Sistemas", "2025-2", 14);
+
+        PrediccionesCalculadas p = generar(datos, null);
+
+        assertThat(p.materiasConTendenciaCreciente())
+                .containsExactly(new DemandaProyectada("Calculo", 14, 15, "CRECIENTE", 1, 7));
+        assertThat(p.recomendaciones()).singleElement().isInstanceOf(RecomendacionPlanGrupos.class);
+        assertThat(p.alertasCriticas()).isEmpty();
+    }
+
+    @Test
     @DisplayName("Con dos periodos la confiabilidad es BAJA y una caída se marca DECRECIENTE")
     void dosPeriodosDecrecientes() {
         List<DatoDemandaCursoVerano> datos = new ArrayList<>();

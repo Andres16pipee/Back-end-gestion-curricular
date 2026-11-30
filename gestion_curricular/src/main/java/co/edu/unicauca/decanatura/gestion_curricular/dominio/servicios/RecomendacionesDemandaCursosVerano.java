@@ -19,19 +19,35 @@ final class RecomendacionesDemandaCursosVerano {
     /** Estudiantes por grupo de un curso de verano. */
     static final int CAPACIDAD_GRUPO = 20;
 
+    /**
+     * Estudiantes más que debe sumar una materia o un programa para recomendar algo. Con números pequeños el
+     * porcentaje engaña: pasar de 3 a 4 es +33 % y es un solo estudiante.
+     */
+    static final int INCREMENTO_MINIMO = 2;
+
+    /** Estudiantes más desde los que un crecimiento puede ser de prioridad ALTA (y llevar acciones urgentes). */
+    static final int INCREMENTO_ALTO = 5;
+
     private RecomendacionesDemandaCursosVerano() {
     }
 
-    /** Primero las de materia, luego las de programa y por último el plan de grupos, si hay materias con demanda. */
+    /**
+     * Primero las de materia, luego las de programa (las que suben al menos {@link #INCREMENTO_MINIMO}) y por último
+     * el plan de grupos, si hay materias con demanda.
+     */
     static List<RecomendacionCursosVerano> generar(List<DemandaProyectada> materiasConTendenciaCreciente,
             List<DemandaProyectada> programasConTendenciaCreciente, String periodoBase,
             List<GruposDeMateria> gruposPorMateria) {
         List<RecomendacionCursosVerano> recomendaciones = new ArrayList<>();
         for (DemandaProyectada materia : materiasConTendenciaCreciente) {
-            recomendaciones.add(porMateria(materia));
+            if (materia.variacion() >= INCREMENTO_MINIMO) {
+                recomendaciones.add(porMateria(materia));
+            }
         }
         for (DemandaProyectada programa : programasConTendenciaCreciente) {
-            recomendaciones.add(porPrograma(programa));
+            if (programa.variacion() >= INCREMENTO_MINIMO) {
+                recomendaciones.add(porPrograma(programa));
+            }
         }
         if (!gruposPorMateria.isEmpty()) {
             recomendaciones.add(planGrupos(periodoBase, gruposPorMateria));
@@ -42,6 +58,14 @@ final class RecomendacionesDemandaCursosVerano {
     /** Grupos necesarios para una demanda: al menos uno si hay demanda. */
     static int grupos(int demanda) {
         return (int) Math.ceil(demanda / (double) CAPACIDAD_GRUPO);
+    }
+
+    /** ALTA exige un porcentaje alto y un aumento de al menos {@link #INCREMENTO_ALTO} estudiantes. */
+    private static String prioridad(int porcentaje, int variacion, int umbralAlto, int umbralMedio) {
+        if (porcentaje > umbralAlto && variacion >= INCREMENTO_ALTO) {
+            return "ALTA";
+        }
+        return porcentaje > umbralMedio ? "MEDIA" : "BAJA";
     }
 
     private static RecomendacionPlanGrupos planGrupos(String periodoBase, List<GruposDeMateria> materias) {
@@ -83,8 +107,7 @@ final class RecomendacionesDemandaCursosVerano {
         int aulasNecesarias = gruposRecomendados;
 
         // Determinar prioridad y urgencia
-        String prioridad = porcentajeVariacion > 30 ? "ALTA" :
-                          porcentajeVariacion > 15 ? "MEDIA" : "BAJA";
+        String prioridad = prioridad(porcentajeVariacion, variacion, 30, 15);
         String id = "MAT_" + nombreMateria.replaceAll("\\s+", "_").toUpperCase();
 
         // Recursos necesarios
@@ -109,14 +132,13 @@ final class RecomendacionesDemandaCursosVerano {
                                       gruposAdicionales == 1 ? "grupo" : "grupos",
                                       gruposAdicionales == 1 ? "adicional" : "adicionales"));
         }
-        acciones.add(String.format("Contratar %d %s %s",
+        acciones.add(String.format("Asignar %d %s",
                                   docentesNecesarios,
-                                  docentesNecesarios == 1 ? "docente" : "docentes",
-                                  docentesNecesarios == 1 ? "especializado" : "especializados"));
+                                  docentesNecesarios == 1 ? "docente" : "docentes"));
         acciones.add(String.format("Reservar %d %s",
                                   aulasNecesarias,
                                   aulasNecesarias == 1 ? "aula o laboratorio" : "aulas o laboratorios"));
-        if (porcentajeVariacion > 30) {
+        if ("ALTA".equals(prioridad)) {
             acciones.add("URGENTE: Iniciar gestion con 2 meses de anticipacion");
         }
         acciones.add("Publicar oferta academica con suficiente antelacion");
@@ -146,8 +168,7 @@ final class RecomendacionesDemandaCursosVerano {
         int variacion = programa.variacion();
         int porcentajeVariacion = programa.porcentajeVariacion();
 
-        String prioridad = porcentajeVariacion > 25 ? "ALTA" :
-                          porcentajeVariacion > 10 ? "MEDIA" : "BAJA";
+        String prioridad = prioridad(porcentajeVariacion, variacion, 25, 10);
         String id = "PROG_" + nombrePrograma.replaceAll("\\s+", "_").toUpperCase();
 
         // Descripcion estrategica
@@ -166,7 +187,7 @@ final class RecomendacionesDemandaCursosVerano {
         acciones.add("Identificar materias criticas del programa con mayor demanda");
         acciones.add("Coordinar con director(a) de programa para validar necesidades");
         acciones.add("Evaluar disponibilidad de docentes del programa");
-        if (porcentajeVariacion > 25) {
+        if ("ALTA".equals(prioridad)) {
             acciones.add("CRITICO: Programa de alta demanda requiere atencion inmediata");
         }
 

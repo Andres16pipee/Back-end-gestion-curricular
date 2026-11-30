@@ -134,7 +134,7 @@ Permite entrar con el botón "Iniciar sesión con Google" usando la cuenta insti
 | `prod` | MySQL (variables de entorno) | Hibernate valida (`DDL_AUTO=validate`); los cambios se aplican a mano |
 | `test` | H2 en memoria | Hibernate lo crea y carga `src/test/resources/test-data.sql` |
 
-Las migraciones están en `gestion_curricular/src/main/resources/db/migration/`: `V1` crea el esquema y `V2` carga los roles y los programas. Para cambiar el esquema:
+Las migraciones están en `gestion_curricular/src/main/resources/db/migration/`: `V1` crea el esquema, `V2` carga los roles y los programas y `V3` permite varios cursos por materia y por docente (quita los índices únicos de `Cursos_ofertados`; en `prod` hay que aplicarla a mano). Para cambiar el esquema:
 
 1. Agregar un archivo nuevo, por ejemplo `V3__descripcion.sql`, y ajustar las entidades si corresponde.
 2. No modificar nunca un archivo ya aplicado.
