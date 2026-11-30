@@ -35,8 +35,8 @@
   },
   "predicciones" : {
     "alertasCriticas" : [ ],
-    "confiabilidad" : "MEDIA",
-    "demandaEstimadaProximoPeriodo" : 2,
+    "confiabilidad" : null,
+    "demandaEstimadaProximoPeriodo" : null,
     "estadisticasRecomendaciones" : {
       "alertasCriticas" : 0,
       "prioridadAlta" : 0,
@@ -44,70 +44,58 @@
       "prioridadMedia" : 1,
       "totalRecomendaciones" : 1
     },
-    "materiasConTendenciaCreciente" : [ ],
-    "materiasConTendenciaDecreciente" : [ {
-      "demandaActual" : 3,
-      "demandaEstimada" : 2,
-      "nombre" : "Cálculo I",
-      "porcentajeVariacion" : -33,
-      "tendencia" : "DECRECIENTE",
-      "variacion" : -1
+    "historialPorPeriodo" : [ {
+      "periodo" : "2025-2",
+      "solicitudes" : 3
     } ],
+    "materiasConTendenciaCreciente" : [ ],
+    "materiasConTendenciaDecreciente" : [ ],
     "materiasEstables" : [ ],
+    "periodoBase" : "2025-2",
     "prediccionesTemporales" : {
       "demandaActualMesPico" : 2,
-      "demandaEstimadaMesPico" : 2,
-      "mesPico" : "Junio",
-      "mesesRecomendados" : [ "Julio", "Agosto", "Septiembre" ]
+      "mesPico" : "Junio"
     },
     "programasConTendenciaCreciente" : [ ],
-    "programasConTendenciaDecreciente" : [ {
-      "demandaActual" : 3,
-      "demandaEstimada" : 2,
-      "nombre" : "Ingeniería de Sistemas",
-      "porcentajeVariacion" : -33,
-      "tendencia" : "DECRECIENTE",
-      "variacion" : -1
-    } ],
+    "programasConTendenciaDecreciente" : [ ],
     "programasEstables" : [ ],
     "recomendaciones" : [ {
-      "acciones" : [ "Publicar calendario de cursos de verano 8 semanas antes de Junio", "Preparar capacidad para 2 estudiantes", "Coordinar disponibilidad de docentes con 6 semanas de anticipacion", "Reservar aulas y laboratorios con 4 semanas de anticipacion" ],
-      "categoria" : "CALENDARIO_ACADEMICO",
-      "descripcion" : "Junio es el mes pico de demanda para cursos de verano. Se proyecta un incremento del 0%, pasando de 2 a 2 solicitudes. Es fundamental anticipar la planificacion academica y logistica.",
-      "id" : "TEMPORAL_JUNIO",
-      "incrementoEsperado" : 0,
-      "justificacion" : "Analisis historico indica que Junio concentra el mayor volumen de solicitudes. Planificacion anticipada garantiza mejor experiencia estudiantil.",
-      "mesPico" : "Junio",
-      "porcentajeCrecimiento" : 0,
+      "acciones" : [ "Cálculo I: 3 solicitudes en 2025-2 -> 1 grupo" ],
+      "capacidadPorGrupo" : 20,
+      "categoria" : "CAPACIDAD",
+      "descripcion" : "Para atender la demanda observada en 2025-2 se necesita 1 grupo de hasta 20 estudiantes en 1 materia.",
+      "id" : "PLAN_GRUPOS",
+      "justificacion" : "Aun no hay historial de varios periodos para proyectar, asi que se toma la demanda del ultimo periodo.",
+      "materias" : [ {
+        "demanda" : 3,
+        "estimada" : false,
+        "grupos" : 1,
+        "materia" : "Cálculo I"
+      } ],
+      "periodoBase" : "2025-2",
       "prioridad" : "MEDIA",
-      "solicitudesActuales" : 2,
-      "solicitudesProyectadas" : 2,
-      "tipo" : "PLANIFICACION_TEMPORAL",
-      "titulo" : "Preparar oferta anticipada para Junio"
+      "tipo" : "PLAN_GRUPOS",
+      "titulo" : "Plan de grupos para el proximo verano"
     } ],
-    "todasLasPrediccionesPorPrograma" : [ {
-      "demandaActual" : 3,
-      "demandaEstimada" : 2,
-      "nombre" : "Ingeniería de Sistemas",
-      "porcentajeVariacion" : -33,
-      "tendencia" : "DECRECIENTE",
-      "variacion" : -1
-    } ]
+    "todasLasPrediccionesPorPrograma" : [ ]
   },
   "recomendaciones" : [ {
-    "acciones" : [ "Publicar calendario de cursos de verano 8 semanas antes de Junio", "Preparar capacidad para 2 estudiantes", "Coordinar disponibilidad de docentes con 6 semanas de anticipacion", "Reservar aulas y laboratorios con 4 semanas de anticipacion" ],
-    "categoria" : "CALENDARIO_ACADEMICO",
-    "descripcion" : "Junio es el mes pico de demanda para cursos de verano. Se proyecta un incremento del 0%, pasando de 2 a 2 solicitudes. Es fundamental anticipar la planificacion academica y logistica.",
-    "id" : "TEMPORAL_JUNIO",
-    "incrementoEsperado" : 0,
-    "justificacion" : "Analisis historico indica que Junio concentra el mayor volumen de solicitudes. Planificacion anticipada garantiza mejor experiencia estudiantil.",
-    "mesPico" : "Junio",
-    "porcentajeCrecimiento" : 0,
+    "acciones" : [ "Cálculo I: 3 solicitudes en 2025-2 -> 1 grupo" ],
+    "capacidadPorGrupo" : 20,
+    "categoria" : "CAPACIDAD",
+    "descripcion" : "Para atender la demanda observada en 2025-2 se necesita 1 grupo de hasta 20 estudiantes en 1 materia.",
+    "id" : "PLAN_GRUPOS",
+    "justificacion" : "Aun no hay historial de varios periodos para proyectar, asi que se toma la demanda del ultimo periodo.",
+    "materias" : [ {
+      "demanda" : 3,
+      "estimada" : false,
+      "grupos" : 1,
+      "materia" : "Cálculo I"
+    } ],
+    "periodoBase" : "2025-2",
     "prioridad" : "MEDIA",
-    "solicitudesActuales" : 2,
-    "solicitudesProyectadas" : 2,
-    "tipo" : "PLANIFICACION_TEMPORAL",
-    "titulo" : "Preparar oferta anticipada para Junio"
+    "tipo" : "PLAN_GRUPOS",
+    "titulo" : "Plan de grupos para el proximo verano"
   } ],
   "resumen" : {
     "materiasUnicas" : 1,

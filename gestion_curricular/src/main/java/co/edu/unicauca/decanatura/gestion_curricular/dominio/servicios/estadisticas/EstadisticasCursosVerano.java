@@ -116,9 +116,12 @@ public class EstadisticasCursosVerano {
         int aprobadas = porEstado.getOrDefault(EstadosSolicitud.APROBADA.name(), 0);
         double tasaAprobacion = total > 0 ? (aprobadas * 100.0) / total : 0.0;
 
+        // La proyección compara periodos: usa todo el historial del programa hasta el periodo elegido
+        String periodoBase = periodoAcademico != null && !periodoAcademico.trim().isEmpty()
+                ? periodoAcademico.trim() : null;
         PrediccionesCursosVerano predicciones = prediccionDemanda.generar(
-                solicitudes.stream().map(EstadisticasCursosVerano::datoDemanda).toList(),
-                demandaPorMes, topMaterias, analisisPorPrograma);
+                solicitudesCursosVerano(null, idPrograma).stream().map(EstadisticasCursosVerano::datoDemanda).toList(),
+                periodoBase, demandaPorMes, topMaterias, analisisPorPrograma);
         // La predicción de respaldo no trae recomendaciones
         List<RecomendacionCursosVerano> recomendaciones = predicciones instanceof PrediccionesCalculadas calculadas
                 ? calculadas.recomendaciones() : new ArrayList<>();
@@ -157,6 +160,18 @@ public class EstadisticasCursosVerano {
                 && solicitud.getObjCursoOfertadoVerano().getObjMateria() != null
                 ? solicitud.getObjCursoOfertadoVerano().getObjMateria().getNombre()
                 : null;
-        return new DatoDemandaCursoVerano(materia, nombrePrograma(solicitud), solicitud.getFechaRegistroSolicitud());
+        return new DatoDemandaCursoVerano(materia, nombrePrograma(solicitud), periodo(solicitud));
+    }
+
+    /** El de la solicitud; si no tiene, el de su curso; si tampoco, el de su fecha de registro. */
+    private static String periodo(Solicitud solicitud) {
+        String periodo = solicitud.getPeriodoAcademico();
+        if ((periodo == null || periodo.isBlank()) && solicitud.getObjCursoOfertadoVerano() != null) {
+            periodo = solicitud.getObjCursoOfertadoVerano().getPeriodoAcademico();
+        }
+        if ((periodo == null || periodo.isBlank()) && solicitud.getFechaRegistroSolicitud() != null) {
+            periodo = ReglasEstadisticas.inferirPeriodoDesdeFecha(solicitud.getFechaRegistroSolicitud());
+        }
+        return periodo == null || periodo.isBlank() ? null : periodo.trim();
     }
 }

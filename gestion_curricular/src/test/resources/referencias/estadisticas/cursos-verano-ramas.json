@@ -32,7 +32,7 @@
     },
     "predicciones" : {
       "alertasCriticas" : [ ],
-      "confiabilidad" : "MEDIA",
+      "confiabilidad" : "BAJA",
       "demandaEstimadaProximoPeriodo" : 0,
       "estadisticasRecomendaciones" : {
         "alertasCriticas" : 0,
@@ -41,15 +41,18 @@
         "prioridadMedia" : 0,
         "totalRecomendaciones" : 0
       },
+      "historialPorPeriodo" : [ {
+        "periodo" : "2025-2",
+        "solicitudes" : 12
+      }, {
+        "periodo" : "2030-1",
+        "solicitudes" : 0
+      } ],
       "materiasConTendenciaCreciente" : [ ],
       "materiasConTendenciaDecreciente" : [ ],
       "materiasEstables" : [ ],
-      "prediccionesTemporales" : {
-        "demandaActualMesPico" : 0,
-        "demandaEstimadaMesPico" : 0,
-        "mesPico" : "Junio",
-        "mesesRecomendados" : [ "Julio", "Agosto", "Septiembre" ]
-      },
+      "periodoBase" : "2030-1",
+      "prediccionesTemporales" : null,
       "programasConTendenciaCreciente" : [ ],
       "programasConTendenciaDecreciente" : [ ],
       "programasEstables" : [ ],
@@ -205,16 +208,69 @@
       }
     },
     "predicciones" : {
-      "confiabilidad" : "BAJA",
-      "demandaEstimadaProximoPeriodo" : 2,
+      "alertasCriticas" : [ ],
+      "confiabilidad" : null,
+      "demandaEstimadaProximoPeriodo" : null,
+      "estadisticasRecomendaciones" : {
+        "alertasCriticas" : 0,
+        "prioridadAlta" : 0,
+        "prioridadBaja" : 0,
+        "prioridadMedia" : 1,
+        "totalRecomendaciones" : 1
+      },
+      "historialPorPeriodo" : [ {
+        "periodo" : "2025-2",
+        "solicitudes" : 2
+      } ],
       "materiasConTendenciaCreciente" : [ ],
       "materiasConTendenciaDecreciente" : [ ],
       "materiasEstables" : [ ],
-      "prediccionesTemporales" : { },
+      "periodoBase" : "2025-2",
+      "prediccionesTemporales" : {
+        "demandaActualMesPico" : 2,
+        "mesPico" : "Junio"
+      },
       "programasConTendenciaCreciente" : [ ],
-      "programasConTendenciaDecreciente" : [ ]
+      "programasConTendenciaDecreciente" : [ ],
+      "programasEstables" : [ ],
+      "recomendaciones" : [ {
+        "acciones" : [ "Cálculo I: 1 solicitud en 2025-2 -> 1 grupo" ],
+        "capacidadPorGrupo" : 20,
+        "categoria" : "CAPACIDAD",
+        "descripcion" : "Para atender la demanda observada en 2025-2 se necesita 1 grupo de hasta 20 estudiantes en 1 materia.",
+        "id" : "PLAN_GRUPOS",
+        "justificacion" : "Aun no hay historial de varios periodos para proyectar, asi que se toma la demanda del ultimo periodo.",
+        "materias" : [ {
+          "demanda" : 1,
+          "estimada" : false,
+          "grupos" : 1,
+          "materia" : "Cálculo I"
+        } ],
+        "periodoBase" : "2025-2",
+        "prioridad" : "MEDIA",
+        "tipo" : "PLAN_GRUPOS",
+        "titulo" : "Plan de grupos para el proximo verano"
+      } ],
+      "todasLasPrediccionesPorPrograma" : [ ]
     },
-    "recomendaciones" : [ ],
+    "recomendaciones" : [ {
+      "acciones" : [ "Cálculo I: 1 solicitud en 2025-2 -> 1 grupo" ],
+      "capacidadPorGrupo" : 20,
+      "categoria" : "CAPACIDAD",
+      "descripcion" : "Para atender la demanda observada en 2025-2 se necesita 1 grupo de hasta 20 estudiantes en 1 materia.",
+      "id" : "PLAN_GRUPOS",
+      "justificacion" : "Aun no hay historial de varios periodos para proyectar, asi que se toma la demanda del ultimo periodo.",
+      "materias" : [ {
+        "demanda" : 1,
+        "estimada" : false,
+        "grupos" : 1,
+        "materia" : "Cálculo I"
+      } ],
+      "periodoBase" : "2025-2",
+      "prioridad" : "MEDIA",
+      "tipo" : "PLAN_GRUPOS",
+      "titulo" : "Plan de grupos para el proximo verano"
+    } ],
     "resumen" : {
       "materiasUnicas" : 2,
       "programasParticipantes" : 1,

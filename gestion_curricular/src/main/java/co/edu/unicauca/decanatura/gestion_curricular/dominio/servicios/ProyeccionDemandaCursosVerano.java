@@ -1,10 +1,9 @@
 package co.edu.unicauca.decanatura.gestion_curricular.dominio.servicios;
 
-import java.util.Calendar;
-import java.util.Date;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 import org.apache.commons.math3.stat.regression.SimpleRegression;
@@ -12,122 +11,106 @@ import org.apache.commons.math3.stat.regression.SimpleRegression;
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.DatoDemandaCursoVerano;
 
 /**
- * Modelo de la predicción de demanda de cursos de verano: regresión lineal simple sobre el histórico mensual,
- * acotada a un rango realista, y la tendencia que resulta de comparar la estimación con la demanda actual.
+ * Modelo de la proyección de demanda de cursos de verano: regresión lineal simple sobre las solicitudes de cada
+ * periodo académico (x = posición del periodo en el historial, y = solicitudes de ese periodo).
+ * <p>
+ * Los cursos de verano se ofertan una vez por periodo, así que la tendencia se mide de un periodo a otro y no entre
+ * meses de un mismo periodo. Con menos de dos periodos no hay recta que ajustar y no se proyecta: no se inventa una
+ * tendencia. Como la regresión es lineal en y, la suma de las proyecciones de cada programa coincide con la del
+ * total (salvo redondeo y las que el piso en 0 corta).
  */
 final class ProyeccionDemandaCursosVerano {
 
-    private static final List<String> MESES = List.of("Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-            "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre");
-
-    /** Variacion porcentual (redondeada) a partir de la cual una tendencia deja de ser ESTABLE. */
+    /** Variación porcentual (redondeada) a partir de la cual una tendencia deja de ser ESTABLE. */
     private static final int UMBRAL_TENDENCIA = 5;
+
+    /** R² desde el que el ajuste se considera bueno (ALTA) o aceptable (MEDIA), con tres periodos o más. */
+    private static final double R2_ALTA = 0.7;
+    private static final double R2_MEDIA = 0.4;
 
     private ProyeccionDemandaCursosVerano() {
     }
 
-    /** Meses (1 = Enero ... 12 = Diciembre) que abarca el periodo observado, del primero al ultimo con solicitudes. */
-    record VentanaPeriodo(int primerMes, int ultimoMes) {
-        int cantidadMeses() {
-            return ultimoMes - primerMes + 1;
-        }
-    }
-
-    /** Demanda estimada para el proximo periodo y su tendencia respecto al periodo actual. */
-    record Estimacion(int demandaEstimada, String tendencia) {
+    /**
+     * Demanda del periodo base y la estimada para el siguiente.
+     *
+     * @param rCuadrado ajuste de la recta; NaN con dos periodos (la recta pasa por ambos) o si la serie es constante
+     */
+    record Estimacion(int demandaActual, int demandaEstimada, String tendencia, double rCuadrado) {
     }
 
     /**
-     * Ventana del periodo observado: del primer al ultimo mes con solicitudes. Es null si no hay datos.
+     * Periodos del historial, ordenados del más antiguo al periodo base. Si se pide un periodo base, se descartan
+     * los posteriores y el base se incluye aunque no tenga solicitudes (su demanda es 0). Sin periodo base, el base
+     * es el último con solicitudes.
      */
-    static VentanaPeriodo calcularVentana(Map<String, Integer> demandaPorMes) {
-        int primero = 0;
-        int ultimo = 0;
-        for (int i = 0; i < MESES.size(); i++) {
-            if (demandaPorMes.getOrDefault(MESES.get(i), 0) > 0) {
-                if (primero == 0) {
-                    primero = i + 1;
-                }
-                ultimo = i + 1;
+    static List<String> periodos(List<DatoDemandaCursoVerano> datos, String periodoBase) {
+        TreeSet<String> periodos = new TreeSet<>();
+        datos.stream().map(DatoDemandaCursoVerano::periodo).filter(Objects::nonNull)
+                .filter(p -> periodoBase == null || p.compareTo(periodoBase) <= 0)
+                .forEach(periodos::add);
+        if (periodoBase != null) {
+            periodos.add(periodoBase);
+        }
+        return List.copyOf(periodos);
+    }
+
+    /** Solicitudes de cada periodo que cumplen el filtro, en el orden de {@code periodos}. */
+    static int[] serie(List<DatoDemandaCursoVerano> datos, List<String> periodos,
+            Predicate<DatoDemandaCursoVerano> filtro) {
+        int[] serie = new int[periodos.size()];
+        for (DatoDemandaCursoVerano dato : datos) {
+            int i = dato.periodo() != null ? periodos.indexOf(dato.periodo()) : -1;
+            if (i >= 0 && filtro.test(dato)) {
+                serie[i]++;
             }
         }
-        return primero == 0 ? null : new VentanaPeriodo(primero, ultimo);
+        return serie;
     }
 
     /**
-     * Proyecta el proximo periodo completo con REGRESION LINEAL SIMPLE.
-     * x = numero de mes, y = solicitudes de ese mes; los meses de la ventana sin solicitudes cuentan como 0.
-     * El proximo periodo tiene la misma cantidad de meses que el observado y continua la tendencia:
-     * se predice cada uno de esos meses y se suman, para que el resultado sea comparable con el total
-     * del periodo actual (la suma de todos sus meses).
-     * Devuelve null si la ventana tiene menos de 2 meses (no hay recta que ajustar).
+     * Proyecta el periodo siguiente al último de la serie. Null con menos de dos periodos. La estimación no baja de
+     * 0. La tendencia sale de comparar la estimación con la demanda del periodo base, así que siempre concuerda con
+     * el porcentaje de variación que se muestra.
      */
-    private static Double proyectarPeriodo(Map<Integer, Integer> solicitudesPorMes, VentanaPeriodo ventana) {
-        if (ventana == null || ventana.cantidadMeses() < 2) {
+    static Estimacion estimar(int[] serie) {
+        int n = serie.length;
+        if (n < 2) {
             return null;
         }
-        SimpleRegression regression = new SimpleRegression();
-        for (int mes = ventana.primerMes(); mes <= ventana.ultimoMes(); mes++) {
-            regression.addData(mes, solicitudesPorMes.getOrDefault(mes, 0));
+        SimpleRegression regresion = new SimpleRegression();
+        for (int i = 0; i < n; i++) {
+            regresion.addData(i + 1, serie[i]);
         }
-        double total = 0;
-        for (int i = 1; i <= ventana.cantidadMeses(); i++) {
-            total += Math.max(0, regression.predict(ventana.ultimoMes() + i));
+        int actual = serie[n - 1];
+        int estimada = (int) Math.round(Math.max(0, regresion.predict(n + 1)));
+        int porcentaje = porcentajeVariacion(actual, estimada);
+        String tendencia;
+        if (actual == 0) {
+            tendencia = estimada > 0 ? "CRECIENTE" : "ESTABLE";
+        } else {
+            tendencia = porcentaje >= UMBRAL_TENDENCIA ? "CRECIENTE"
+                    : porcentaje <= -UMBRAL_TENDENCIA ? "DECRECIENTE" : "ESTABLE";
         }
-        return total;
-    }
-
-    /** Mantiene la prediccion en un rango realista: entre el 80% y el 200% de la demanda actual. */
-    private static int acotar(double prediccion, int demandaActual) {
-        int demandaEstimada = (int) Math.round(Math.max(prediccion, demandaActual * 0.8));
-        return Math.min(demandaEstimada, demandaActual * 2);
-    }
-
-    /**
-     * Calcula la demanda total estimada para el proximo periodo de verano.
-     */
-    static int calcularDemandaEstimada(int demandaActual, Map<String, Integer> demandaPorMes, VentanaPeriodo ventana) {
-        Map<Integer, Integer> porNumeroDeMes = new HashMap<>();
-        for (int i = 0; i < MESES.size(); i++) {
-            porNumeroDeMes.put(i + 1, demandaPorMes.getOrDefault(MESES.get(i), 0));
-        }
-        Double proyeccion = proyectarPeriodo(porNumeroDeMes, ventana);
-        if (proyeccion == null) {
-            // No hay suficientes datos historicos, usar estimacion conservadora
-            return (int) Math.round(demandaActual * 1.15);
-        }
-        return acotar(proyeccion, demandaActual);
+        return new Estimacion(actual, estimada, tendencia, n > 2 ? regresion.getRSquare() : Double.NaN);
     }
 
     /**
-     * Estima la demanda de una materia o un programa para el proximo periodo completo.
-     * La tendencia sale de comparar esa estimacion con la demanda actual, asi que siempre concuerda
-     * con el porcentaje de variacion que se muestra.
-     * Con menos de 2 meses en la ventana se usa una estimacion conservadora (+factor).
+     * Confianza en la proyección: con dos periodos es BAJA (cualquier par de puntos define una recta); con tres o
+     * más depende del R² (una serie constante se predice sin error: ALTA). Null si no hay proyección.
      */
-    static Estimacion estimar(List<DatoDemandaCursoVerano> solicitudes, Predicate<DatoDemandaCursoVerano> filtro,
-            int demandaActual, VentanaPeriodo ventana, double factorConservador) {
-        Map<Integer, Integer> solicitudesPorMes = new HashMap<>();
-        for (DatoDemandaCursoVerano solicitud : solicitudes) {
-            Date fecha = solicitud.fechaRegistro();
-            if (fecha != null && filtro.test(solicitud)) {
-                Calendar cal = Calendar.getInstance();
-                cal.setTime(fecha);
-                solicitudesPorMes.merge(cal.get(Calendar.MONTH) + 1, 1, Integer::sum);
-            }
+    static String confiabilidad(Estimacion estimacion, int periodos) {
+        if (estimacion == null) {
+            return null;
         }
-
-        Double proyeccion = proyectarPeriodo(solicitudesPorMes, ventana);
-        if (proyeccion == null) {
-            // Datos insuficientes: estimacion conservadora; ceil asegura un crecimiento de al menos 1
-            return new Estimacion((int) Math.ceil(demandaActual * (1 + factorConservador)), "CRECIENTE");
+        if (periodos < 3) {
+            return "BAJA";
         }
-
-        int demandaEstimada = acotar(proyeccion, demandaActual);
-        int porcentaje = porcentajeVariacion(demandaActual, demandaEstimada);
-        String tendencia = porcentaje >= UMBRAL_TENDENCIA ? "CRECIENTE"
-                : porcentaje <= -UMBRAL_TENDENCIA ? "DECRECIENTE" : "ESTABLE";
-        return new Estimacion(demandaEstimada, tendencia);
+        double r2 = estimacion.rCuadrado();
+        if (Double.isNaN(r2) || r2 >= R2_ALTA) {
+            return "ALTA";
+        }
+        return r2 >= R2_MEDIA ? "MEDIA" : "BAJA";
     }
 
     static int porcentajeVariacion(int demandaActual, int demandaEstimada) {
@@ -136,20 +119,12 @@ final class ProyeccionDemandaCursosVerano {
                 : 0;
     }
 
-    /**
-     * Encuentra el mes con mayor demanda
-     */
+    /** Mes con más solicitudes, o null si ningún mes tiene. */
     static String encontrarMesPico(Map<String, Integer> demandaPorMes) {
         return demandaPorMes.entrySet().stream()
-            .max(Map.Entry.comparingByValue())
-            .map(Map.Entry::getKey)
-            .orElse("Agosto");
-    }
-
-    /**
-     * Calcula la demanda estimada para un mes especifico
-     */
-    static int calcularDemandaEstimadaMes(int demandaActual) {
-        return (int) (demandaActual * 1.2); // 20% de crecimiento para el mes pico
+                .filter(e -> e.getValue() > 0)
+                .max(Map.Entry.comparingByValue())
+                .map(Map.Entry::getKey)
+                .orElse(null);
     }
 }

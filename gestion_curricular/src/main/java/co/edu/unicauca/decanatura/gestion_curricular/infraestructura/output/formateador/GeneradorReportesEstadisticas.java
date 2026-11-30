@@ -289,11 +289,14 @@ public class GeneradorReportesEstadisticas implements GenerarReportesEstadistica
             }
         }
 
-        // Predicciones (las dos formas traen la demanda estimada y la confiabilidad)
+        // Predicciones (las dos formas traen la demanda estimada y la confiabilidad; null sin historial suficiente)
         PrediccionesCursosVerano predicciones = datosCursosVerano.predicciones();
         if (predicciones != null) {
             document.add(new com.itextpdf.text.Paragraph("\nPredicciones:", normalFont));
-            document.add(new com.itextpdf.text.Paragraph("  • Demanda Estimada Próximo Período: " + predicciones.demandaEstimadaProximoPeriodo(), normalFont));
+            Integer estimada = predicciones.demandaEstimadaProximoPeriodo();
+            document.add(new com.itextpdf.text.Paragraph("  • Demanda Estimada Próximo Período: "
+                    + (estimada != null ? estimada : "sin historial suficiente (se necesitan al menos 2 periodos)"),
+                    normalFont));
             if (predicciones.confiabilidad() != null) {
                 document.add(new com.itextpdf.text.Paragraph("  • Confiabilidad: " + predicciones.confiabilidad(), normalFont));
             }

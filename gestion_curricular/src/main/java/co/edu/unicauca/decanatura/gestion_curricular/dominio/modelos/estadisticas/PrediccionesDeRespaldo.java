@@ -4,13 +4,14 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Predicción que queda si el cálculo falla: la demanda estimada es la actual, las listas van vacías y no hay
+ * Predicción que queda si el cálculo falla: sin estimación ni confiabilidad, las listas van vacías y no hay
  * programas estables, predicción por programa, recomendaciones, alertas ni fecha.
  *
- * @param prediccionesTemporales siempre vacío (se responde {@code {}})
- * @param confiabilidad          siempre BAJA
+ * @param demandaEstimadaProximoPeriodo siempre null
+ * @param prediccionesTemporales        siempre vacío (se responde {@code {}})
+ * @param confiabilidad                 siempre null
  */
-public record PrediccionesDeRespaldo(int demandaEstimadaProximoPeriodo,
+public record PrediccionesDeRespaldo(Integer demandaEstimadaProximoPeriodo,
         List<DemandaProyectada> materiasConTendenciaCreciente, List<DemandaProyectada> materiasConTendenciaDecreciente,
         List<DemandaProyectada> materiasEstables, List<DemandaProyectada> programasConTendenciaCreciente,
         List<DemandaProyectada> programasConTendenciaDecreciente, Map<String, Integer> prediccionesTemporales,

@@ -4,9 +4,13 @@ import java.util.Date;
 import java.util.List;
 
 /**
- * Predicción de demanda calculada con regresión lineal sobre el histórico mensual.
+ * Predicción de demanda calculada con regresión lineal sobre las solicitudes de cada periodo académico.
  *
- * @param demandaEstimadaProximoPeriodo    solicitudes estimadas para el próximo periodo completo
+ * @param demandaEstimadaProximoPeriodo    solicitudes estimadas para el siguiente periodo; null con menos de dos
+ *                                         periodos de historial
+ * @param periodoBase                      último periodo del historial: la demanda actual es la de este periodo
+ * @param historialPorPeriodo              solicitudes de cada periodo usado en la proyección, del más antiguo al
+ *                                         periodo base
  * @param materiasConTendenciaCreciente    materias que crecen
  * @param materiasConTendenciaDecreciente  materias que bajan
  * @param materiasEstables                 materias estables
@@ -14,14 +18,15 @@ import java.util.List;
  * @param programasConTendenciaDecreciente programas que bajan
  * @param programasEstables                programas estables
  * @param todasLasPrediccionesPorPrograma  todos los programas, en el orden del análisis por programa
- * @param prediccionesTemporales           predicción del mes pico
- * @param recomendaciones                  por materia, por programa y, si tuvo solicitudes, del mes pico
+ * @param prediccionesTemporales           mes con más solicitudes (dato observado)
+ * @param recomendaciones                  plan de grupos y, si hay proyección, por materia y por programa que crece
  * @param alertasCriticas                  por materia y por programa
- * @param confiabilidad                    siempre MEDIA
+ * @param confiabilidad                    ALTA, MEDIA o BAJA según los periodos y el ajuste (R²); null sin proyección
  * @param fechaPrediccion                  momento de la predicción
  * @param estadisticasRecomendaciones      conteo de recomendaciones y alertas
  */
-public record PrediccionesCalculadas(int demandaEstimadaProximoPeriodo,
+public record PrediccionesCalculadas(Integer demandaEstimadaProximoPeriodo, String periodoBase,
+        List<DemandaPorPeriodo> historialPorPeriodo,
         List<DemandaProyectada> materiasConTendenciaCreciente, List<DemandaProyectada> materiasConTendenciaDecreciente,
         List<DemandaProyectada> materiasEstables, List<DemandaProyectada> programasConTendenciaCreciente,
         List<DemandaProyectada> programasConTendenciaDecreciente, List<DemandaProyectada> programasEstables,
@@ -31,10 +36,9 @@ public record PrediccionesCalculadas(int demandaEstimadaProximoPeriodo,
         implements PrediccionesCursosVerano {
 
     /**
-     * Mes con más solicitudes, su demanda actual y la estimada (un 20% más, truncada) y los meses recomendados.
+     * Mes con más solicitudes y cuántas tuvo. Es un dato observado: no lleva estimación.
      */
-    public record PrediccionTemporal(String mesPico, int demandaActualMesPico, int demandaEstimadaMesPico,
-            List<String> mesesRecomendados) {
+    public record PrediccionTemporal(String mesPico, int demandaActualMesPico) {
     }
 
     /**

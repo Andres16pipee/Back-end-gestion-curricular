@@ -280,9 +280,12 @@ class EstadisticasEndpointsCaracterizacionTest {
                 consultarEn(r, "/export/" + formato, "/reportes?formato=" + formato, f);
             }
         }
-        // BUG-12: el año ya no cuenta como indicador del período
+        // BUG-12: el año ya no cuenta como indicador del período.
+        // Proyección por periodo: sin historial de dos periodos no hay demanda estimada ni confiabilidad, y la
+        // recomendación del mes pico (+20 % fijo) se cambió por el plan de grupos.
         compararConReferencia("exportaciones", r, "estadisticas-endpoints/correcciones/exportaciones-bug18.json",
-                "estadisticas-endpoints/correcciones/exportaciones-bug12.json");
+                "estadisticas-endpoints/correcciones/exportaciones-bug12.json",
+                "estadisticas-endpoints/correcciones/exportaciones-prediccion-por-periodo.json");
     }
 
     // ==================== SOPORTE ====================

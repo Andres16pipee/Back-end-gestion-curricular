@@ -2,44 +2,71 @@ package co.edu.unicauca.decanatura.gestion_curricular.dominio.servicios;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.estadisticas.DemandaProyectada;
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.estadisticas.RecomendacionCursosVerano;
+import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.estadisticas.RecomendacionPlanGrupos;
+import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.estadisticas.RecomendacionPlanGrupos.GruposDeMateria;
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.estadisticas.RecomendacionPorMateria;
 import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.estadisticas.RecomendacionPorPrograma;
-import co.edu.unicauca.decanatura.gestion_curricular.dominio.modelos.estadisticas.RecomendacionTemporal;
 
 /**
- * Recomendaciones accionables que se derivan de la predicción de demanda de cursos de verano: ampliar la oferta de
- * cada materia que crece, priorizar cada programa que crece y anticipar la oferta del mes pico.
+ * Recomendaciones accionables que se derivan de la demanda de cursos de verano: ampliar la oferta de cada materia
+ * que crece, priorizar cada programa que crece y el plan de grupos de cada materia.
  */
 final class RecomendacionesDemandaCursosVerano {
+
+    /** Estudiantes por grupo de un curso de verano. */
+    static final int CAPACIDAD_GRUPO = 20;
 
     private RecomendacionesDemandaCursosVerano() {
     }
 
-    /** Primero las de materia, luego las de programa y por último la del mes pico, si tuvo solicitudes. */
+    /** Primero las de materia, luego las de programa y por último el plan de grupos, si hay materias con demanda. */
     static List<RecomendacionCursosVerano> generar(List<DemandaProyectada> materiasConTendenciaCreciente,
-            List<DemandaProyectada> programasConTendenciaCreciente, Map<String, Integer> demandaPorMes,
-            String mesPico, int demandaEstimadaMesPico) {
-        List<RecomendacionCursosVerano> recomendacionesFuturas = new ArrayList<>();
-
-        // Recomendaciones especificas por materia
+            List<DemandaProyectada> programasConTendenciaCreciente, String periodoBase,
+            List<GruposDeMateria> gruposPorMateria) {
+        List<RecomendacionCursosVerano> recomendaciones = new ArrayList<>();
         for (DemandaProyectada materia : materiasConTendenciaCreciente) {
-            recomendacionesFuturas.add(porMateria(materia));
+            recomendaciones.add(porMateria(materia));
         }
-
-        // Recomendaciones con enfoque estrategico por programa
         for (DemandaProyectada programa : programasConTendenciaCreciente) {
-            recomendacionesFuturas.add(porPrograma(programa));
+            recomendaciones.add(porPrograma(programa));
         }
+        if (!gruposPorMateria.isEmpty()) {
+            recomendaciones.add(planGrupos(periodoBase, gruposPorMateria));
+        }
+        return recomendaciones;
+    }
 
-        // Recomendacion para la planificacion temporal
-        if (demandaPorMes.get(mesPico) > 0) {
-            recomendacionesFuturas.add(temporal(demandaPorMes.get(mesPico), mesPico, demandaEstimadaMesPico));
+    /** Grupos necesarios para una demanda: al menos uno si hay demanda. */
+    static int grupos(int demanda) {
+        return (int) Math.ceil(demanda / (double) CAPACIDAD_GRUPO);
+    }
+
+    private static RecomendacionPlanGrupos planGrupos(String periodoBase, List<GruposDeMateria> materias) {
+        int totalGrupos = materias.stream().mapToInt(GruposDeMateria::grupos).sum();
+        boolean conEstimacion = materias.stream().anyMatch(GruposDeMateria::estimada);
+        List<String> acciones = new ArrayList<>();
+        for (GruposDeMateria m : materias) {
+            boolean una = m.demanda() == 1;
+            acciones.add(String.format("%s: %d %s %s -> %d %s", m.materia(), m.demanda(),
+                    una ? "solicitud" : "solicitudes",
+                    m.estimada() ? (una ? "estimada" : "estimadas") : "en " + periodoBase,
+                    m.grupos(), m.grupos() == 1 ? "grupo" : "grupos"));
         }
-        return recomendacionesFuturas;
+        String descripcion = String.format(
+                "Para atender la demanda %s %s %d %s de hasta %d estudiantes en %d %s.",
+                conEstimacion ? "estimada del siguiente periodo" : "observada en " + periodoBase,
+                totalGrupos == 1 ? "se necesita" : "se necesitan", totalGrupos,
+                totalGrupos == 1 ? "grupo" : "grupos", CAPACIDAD_GRUPO, materias.size(),
+                materias.size() == 1 ? "materia" : "materias");
+        String justificacion = conEstimacion
+                ? "Los grupos se calculan con la demanda proyectada de cada materia."
+                : "Aun no hay historial de varios periodos para proyectar, asi que se toma la demanda del ultimo periodo.";
+        return new RecomendacionPlanGrupos("PLAN_GRUPOS", "PLAN_GRUPOS", "CAPACIDAD",
+                totalGrupos > materias.size() ? "ALTA" : "MEDIA", "Plan de grupos para el proximo verano",
+                periodoBase, CAPACIDAD_GRUPO, materias, descripcion, acciones, justificacion);
     }
 
     private static RecomendacionPorMateria porMateria(DemandaProyectada materia) {
@@ -50,8 +77,8 @@ final class RecomendacionesDemandaCursosVerano {
         int porcentajeVariacion = materia.porcentajeVariacion();
 
         // Calcular recursos necesarios
-        int gruposActuales = Math.max(1, (int) Math.ceil(demandaActualMateria / 20.0));
-        int gruposRecomendados = Math.max(1, (int) Math.ceil(demandaEstimadaMateria / 20.0));
+        int gruposActuales = Math.max(1, grupos(demandaActualMateria));
+        int gruposRecomendados = Math.max(1, grupos(demandaEstimadaMateria));
         int docentesNecesarios = gruposRecomendados;
         int aulasNecesarias = gruposRecomendados;
 
@@ -65,7 +92,7 @@ final class RecomendacionesDemandaCursosVerano {
                 docentesNecesarios, aulasNecesarias,
                 nombreMateria.toLowerCase().contains("programacion") ||
                         nombreMateria.toLowerCase().contains("base") ? docentesNecesarios : 0,
-                gruposActuales, gruposRecomendados, 20);
+                gruposActuales, gruposRecomendados, CAPACIDAD_GRUPO);
 
         // Descripcion detallada
         String descripcion = String.format(
@@ -77,7 +104,7 @@ final class RecomendacionesDemandaCursosVerano {
         List<String> acciones = new ArrayList<>();
         if (gruposRecomendados > gruposActuales) {
             int gruposAdicionales = gruposRecomendados - gruposActuales;
-            acciones.add(String.format("Abrir %d %s %s de 20 estudiantes",
+            acciones.add(String.format("Abrir %d %s %s de " + CAPACIDAD_GRUPO + " estudiantes",
                                       gruposAdicionales,
                                       gruposAdicionales == 1 ? "grupo" : "grupos",
                                       gruposAdicionales == 1 ? "adicional" : "adicionales"));
@@ -161,38 +188,5 @@ final class RecomendacionesDemandaCursosVerano {
                 "Priorizar oferta para " + nombrePrograma, nombrePrograma,
                 demandaActualPrograma, demandaEstimadaPrograma, variacion, porcentajeVariacion,
                 descripcion, acciones, justificacion, beneficios);
-    }
-
-    private static RecomendacionTemporal temporal(int demandaActualMes, String mesPico, int demandaEstimadaMesPico) {
-        int porcentajeCrecimientoMes = (int) Math.round(
-            ((double)(demandaEstimadaMesPico - demandaActualMes) / demandaActualMes) * 100.0);
-
-        // Descripcion
-        String descripcion = String.format(
-            "%s es el mes pico de demanda para cursos de verano. Se proyecta un incremento del %d%%, " +
-            "pasando de %d a %d solicitudes. Es fundamental anticipar la planificacion academica y logistica.",
-            mesPico, porcentajeCrecimientoMes, demandaActualMes, demandaEstimadaMesPico);
-
-        // Acciones temporales
-        List<String> accionesTempo = new ArrayList<>();
-        accionesTempo.add("Publicar calendario de cursos de verano 8 semanas antes de " + mesPico);
-        accionesTempo.add(String.format("Preparar capacidad para %d estudiantes", demandaEstimadaMesPico));
-        accionesTempo.add("Coordinar disponibilidad de docentes con 6 semanas de anticipacion");
-        accionesTempo.add("Reservar aulas y laboratorios con 4 semanas de anticipacion");
-        if (porcentajeCrecimientoMes > 20) {
-            accionesTempo.add("URGENTE: Considerar contratacion temporal adicional");
-        }
-
-        // Justificacion
-        String justificacion = String.format(
-            "Analisis historico indica que %s concentra el mayor volumen de solicitudes. " +
-            "Planificacion anticipada garantiza mejor experiencia estudiantil.",
-            mesPico);
-
-        return new RecomendacionTemporal("TEMPORAL_" + mesPico.toUpperCase(), "PLANIFICACION_TEMPORAL",
-                "CALENDARIO_ACADEMICO", porcentajeCrecimientoMes > 20 ? "ALTA" : "MEDIA",
-                "Preparar oferta anticipada para " + mesPico, mesPico,
-                demandaActualMes, demandaEstimadaMesPico, demandaEstimadaMesPico - demandaActualMes,
-                porcentajeCrecimientoMes, descripcion, accionesTempo, justificacion);
     }
 }

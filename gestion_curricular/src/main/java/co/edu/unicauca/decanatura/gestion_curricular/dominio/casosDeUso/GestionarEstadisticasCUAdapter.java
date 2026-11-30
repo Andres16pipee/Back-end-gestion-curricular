@@ -145,12 +145,12 @@ public class GestionarEstadisticasCUAdapter implements GestionarEstadisticasCUIn
 
     @Override
     public AnalisisCursosVerano obtenerEstadisticasCursosVerano(String periodoAcademico, Integer idPrograma) {
-        return cursosVerano.estadisticas(periodoAcademico, idPrograma);
+        return cursosVerano.estadisticas(PeriodoAcademicoEnum.normalizar(periodoAcademico), idPrograma);
     }
 
     @Override
     public TendenciasCursosVerano obtenerTendenciasTemporalesCursosVerano(String periodoAcademico, Integer idPrograma) {
-        return cursosVerano.tendenciasTemporales(periodoAcademico, idPrograma);
+        return cursosVerano.tendenciasTemporales(PeriodoAcademicoEnum.normalizar(periodoAcademico), idPrograma);
     }
 
     @Override
